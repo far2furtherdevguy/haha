@@ -1,0 +1,21 @@
+{
+  "name": "neon-drift",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node tests/logic.mjs",
+    "smoke": "node tests/smoke.mjs",
+    "start": "npm run vendor && npx --yes http-server www -c-1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

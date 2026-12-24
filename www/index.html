@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Neon Drift</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #0a0a14; color: #fff; font-family: system-ui, sans-serif;
+    touch-action: none; user-select: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 2vmin;
+    padding: 3vmin; overflow-y: auto; touch-action: pan-y; background: rgba(5,8,23,.35); }
+  .screen > :first-child { margin-top: auto; } .screen > :last-child { margin-bottom: auto; }
+  .screen.solid { background: #05050c; } .screen.pause { background: rgba(0,0,13,.85); }
+  .screen.clear { background: none; } .screen.bottom > :first-child { margin-top: 0; }
+  .screen.bottom > .row { margin-top: auto; } .screen.bottom > :last-child { margin-bottom: 0; }
+  h1 { font-size: 12vmin; } h2 { font-size: 7vmin; color: #1ad9ff; }
+  .cyan { color: #1ad9ff; } .magenta { color: #ff40b3; } .green { color: #4dff73; } .red { color: #ff4040; }
+  button { font: inherit; font-size: 4.5vmin; color: #fff; background: rgba(15,26,56,.92); border: 0; border-radius: 1.5vmin;
+    padding: 2.2vmin 4vmin; flex-shrink: 0; }
+  button:active { filter: brightness(1.8); }
+  button.on { background: #0d73a6; } button.off { background: rgba(26,26,36,.8); }
+  button.wide { width: min(90vw, 100vmin); } button.small { padding: 1.4vmin 4.5vmin; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2vmin; width: min(92vw, 130vmin); }
+  .row { display: flex; align-items: center; gap: 2vmin; font-size: 4.5vmin; width: min(92vw, 110vmin); }
+  .row .label { flex: 1; color: #b3bfd9; } .row .value { min-width: 32vmin; text-align: center; color: #1ad9ff; }
+  .swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5vmin; width: min(92vw, 130vmin); }
+  .swatches .swatch { aspect-ratio: 1; padding: 0; } .swatch.sel { outline: .8vmin solid #fff; }
+  @media (orientation: portrait) { .swatches { grid-template-columns: repeat(6, 1fr); } }
+  .hint { color: #b3bfd9; font-size: 3.5vmin; }
+  table { font-size: 4.5vmin; border-spacing: 4vmin .5vmin; } pre { white-space: pre-wrap; font-size: 3vmin; user-select: text; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 0 1vmin #000, 0 0 1vmin #000; font-size: 4vmin; }
+  .lap, .pos, .time, .best { left: max(3vmin, env(safe-area-inset-left)); }
+  .lap { top: 3vmin; font-size: 6vmin; } .pos { top: 11vmin; font-size: 8vmin; color: #1ad9ff; }
+  .time { top: 21vmin; } .best { top: 27vmin; color: #4dff73; }
+  .speed { left: 0; right: 0; text-align: center; bottom: 6vmin; font-size: 9vmin; font-weight: 700; }
+  .gear { left: 0; right: 0; text-align: center; bottom: 18vmin; font-size: 7vmin; color: #1ad9ff; }
+  .tyre { left: max(3vmin, env(safe-area-inset-left)); top: 33vmin; color: #b3bfd9; font-size: 3.5vmin; }
+  .rpm { left: calc(50% - 18vmin); bottom: 3vmin; width: 36vmin; height: 2.5vmin; background: rgba(0,0,0,.55); }
+  .rpm i { display: block; height: 100%; background: #1ad9ff; }
+  .center, .toast, .wrong, .hint.hud { left: 0; right: 0; text-align: center; }
+  .center { top: 32%; font-size: 20vmin; color: #ffe633; } .toast { top: 22%; font-size: 6vmin; color: #4dff73; }
+  .wrong { top: 55%; font-size: 8vmin; color: #ff4040; } .hint.hud { bottom: 27vmin; }
+  .pad { position: fixed; display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 22vmin; height: 22vmin;
+    bottom: 5vmin; font-size: 5vmin; font-weight: 700; background: rgba(20,35,75,.55); border: .5vmin solid rgba(255,255,255,.35); }
+  .pad.down { background: rgba(26,217,255,.65); }
+  .pad.left { left: max(4vmin, env(safe-area-inset-left)); font-size: 9vmin; }
+  .pad.right { left: calc(max(4vmin, env(safe-area-inset-left)) + 26vmin); font-size: 9vmin; }
+  .pad.gas { right: max(4vmin, env(safe-area-inset-right)); height: 30vmin; border-radius: 6vmin; border-color: #4dff73; }
+  .pad.brake { right: calc(max(4vmin, env(safe-area-inset-right)) + 26vmin); border-color: #ff4040; }
+  .pad.drift { right: max(7vmin, env(safe-area-inset-right)); bottom: 38vmin; width: 16vmin; height: 16vmin; font-size: 3.5vmin; }
+  .pad.boost { right: calc(max(7vmin, env(safe-area-inset-right)) + 20vmin); bottom: 38vmin; width: 16vmin; height: 16vmin; font-size: 3.5vmin; border-color: #ffa31a; }
+  .nitro { left: calc(50% - 18vmin); bottom: 1vmin; width: 36vmin; height: 1.4vmin; background: rgba(0,0,0,.55); }
+  .nitro i { display: block; height: 100%; background: #ffa31a; }
+  .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.38)); }
+  .screen.garage > :first-child { margin-top: 0; }
+  .screen.garage .row { width: min(92vw, 96vmin); font-size: 4vmin; }
+  .screen.garage .swatches { width: min(92vw, 96vmin); flex-shrink: 0; }
+  .screen.garage { gap: 1.3vmin; padding-top: 1.5vmin; padding-bottom: 1.5vmin; } .screen.garage h2 { font-size: 5.5vmin; } .screen.garage { text-shadow: 0 0 1vmin #000, 0 0 .5vmin #000; } .screen.garage .label, .screen.garage .hint { color: #fff; }
+  .screen.garage .row button, .foot button { padding-top: .9vmin; padding-bottom: .9vmin; } .foot { display: flex; gap: 3vmin; flex-shrink: 0; }
+  .row .bar { display: flex; gap: .5vmin; } .bar i { width: 2.2vmin; height: 3.6vmin; background: rgba(255,255,255,.15); }
+  .bar i.full { background: #1ad9ff; } .bar i.base { box-shadow: inset -.6vmin 0 0 #fff; } .row .num { width: 5vmin; text-align: right; }
+  @media (orientation: landscape) { .screen.garage { align-items: flex-end; padding-right: max(3vmin, env(safe-area-inset-right)); }
+    .screen.garage .row, .screen.garage .swatches { width: min(56vw, 96vmin); } }
+  @media (orientation: portrait) { .screen.garage > :first-child { margin-top: auto; } .screen.garage { max-height: 100%; } }
+  input { font: inherit; font-size: 5vmin; padding: 2vmin; width: min(70vw, 70vmin); text-align: center; border-radius: 1.5vmin;
+    border: 0; background: #16213f; color: #fff; user-select: text; flex-shrink: 0; }
+  .buttons { top: 3vmin; right: max(3vmin, env(safe-area-inset-right)); display: flex; gap: 2vmin; pointer-events: auto; }
+  .map { right: 3vmin; top: 17vmin; width: 30vmin; height: 30vmin; }
+  .ring, .knob { position: fixed; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; display: none; }
+  .ring { width: 30vmin; height: 30vmin; background: rgba(255,255,255,.1); }
+  .knob { width: 11vmin; height: 11vmin; background: rgba(26,217,255,.5); }
+</style>
+<script>
+  // show any startup problem on screen instead of failing silently
+  function showFatal(msg) {
+    var p = document.getElementById("fatal") || document.body.appendChild(document.createElement("pre"));
+    p.id = "fatal";
+    p.style.cssText = "position:fixed;inset:0;z-index:99;background:#200;color:#f88;padding:16px;white-space:pre-wrap;overflow:auto";
+    p.textContent += "Neon Drift error:\n" + msg + "\n";
+    console.error("Neon Drift error: " + msg);
+  }
+  addEventListener("error", function (e) { showFatal((e.message || "failed to load " + (e.target && e.target.src)) + " " + (e.filename || "") + ":" + (e.lineno || "")); }, true);
+  addEventListener("unhandledrejection", function (e) { showFatal(String(e.reason)); });
+</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="vignette"></div>
+<div id="ui"></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
